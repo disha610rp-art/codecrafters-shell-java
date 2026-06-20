@@ -9,21 +9,24 @@ public class Main {
             System.out.print("$ ");
             String str = sc.nextLine();
             String[] result = str.split(" ",2);
-            if(str.equals("exit")) break;
-            if (result.length>1) {
-                if(!result[0].equals("echo")){
-                    System.out.println(str + ": command not found");
-                }
-                else {
-                System.out.println(result[1]);
-                }
-            }
-            else if(!result[0].equals("echo")) {
-                System.out.println(str + ": command not found");
-            }
-            else {
+            if(str==null || (str.equals("exit"))) {
                 k=1;
-                System.out.print("$ ");
+                break;
+            }
+            if (result.length>1 && str!=null) {
+                if(result[0].equals("echo")) {
+                    System.out.println(result[1]);
+                    continue;
+                }
+                else if(result[0].equals("type")){
+                    if((result[1].equals("type")) || (result[1].equals("echo")) || (result[1].equals("exit")) ) {
+                        System.out.println(result[1] + " is a shell builtin");
+                    }
+                    else System.out.println(result[1]+ ": not found");
+                }
+            }
+            if(!result[0].equals("type")) {
+                System.out.println(str + ": not found");
             }
         }
     }
