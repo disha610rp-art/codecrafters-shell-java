@@ -19,8 +19,10 @@ public class Main {
                 break;
             } else if (command.equals("echo")) {
                 System.out.println(argument);
+            } else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("type")) {
-                if (argument.equals("type") || argument.equals("echo") || argument.equals("exit")) {
+                if (argument.equals("type") || argument.equals("echo") || argument.equals("exit") || argument.equals("pwd")) {
                     System.out.println(argument + " is a shell builtin");
                 } else {
                     String pathEnv = System.getenv("PATH");
@@ -65,7 +67,7 @@ public class Main {
                     System.out.println(command + ": not found");
                 }
             }
-       }
+        }
    }
 }
 
