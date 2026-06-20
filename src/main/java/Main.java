@@ -121,13 +121,11 @@ public class Main {
             } else {
                 String pathEnv = System.getenv("PATH");
                 boolean found = false;
-                String executablePath = null;
 
                 // First try to check if the command is a direct path to an executable
                 java.io.File directFile = new java.io.File(command);
                 if (directFile.isFile() && directFile.canExecute()) {
                     found = true;
-                    executablePath = directFile.getAbsolutePath();
                 } else if (pathEnv != null) {
                     // Otherwise search the PATH directories
                     String[] paths = pathEnv.split(":");
@@ -135,16 +133,14 @@ public class Main {
                         java.io.File file = new java.io.File(dir, command);
                         if (file.isFile() && file.canExecute()) {
                             found = true;
-                            executablePath = file.getAbsolutePath();
                             break;
                         }
                     }
                 }
 
-                if (found && executablePath != null) {
+                if (found) {
                     try {
-                        // Pass the fully resolved, absolute path so ProcessBuilder executes the right file
-                        tokens.set(0, executablePath);
+                        // Pass 'tokens' directly so argv[0] remains the exact command string typed
                         ProcessBuilder pb = new ProcessBuilder(tokens);
                         pb.directory(new java.io.File(System.getProperty("user.dir")));
                         pb.inheritIO();
