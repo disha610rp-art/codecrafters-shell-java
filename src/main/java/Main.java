@@ -11,17 +11,45 @@ public class Main {
                 break;
             }
 
-            String[] result = str.split(" ", 2);
-            String command = result[0];
-            String argument = result.length > 1 ? result[1] : "";
+            java.util.List<String> tokens = new java.util.ArrayList<>();
+            StringBuilder currentToken = new StringBuilder();
+            boolean inSingleQuotes = false;
+            boolean inToken = false;
+
+            for (int i = 0; i < str.length(); i++) {
+                char c = str.charAt(i);
+                if (c == '\'') {
+                    inSingleQuotes = !inSingleQuotes;
+                    inToken = true;
+                } else if (c == ' ' && !inSingleQuotes) {
+                    if (inToken) {
+                        tokens.add(currentToken.toString());
+                        currentToken.setLength(0);
+                        inToken = false;
+                    }
+                } else {
+                    currentToken.append(c);
+                    inToken = true;
+                }
+            }
+            if (inToken) {
+                tokens.add(currentToken.toString());
+            }
+
+            if (tokens.isEmpty()) {
+                continue;
+            }
+
+            String command = tokens.get(0);
 
             if (command.equals("exit")) {
                 break;
             } else if (command.equals("echo")) {
-                System.out.println(argument);
+                System.out.println(String.join(" ", tokens.subList(1, tokens.size())));
             } else if (command.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("cd")) {
+                String argument = tokens.size() > 1 ? tokens.get(1) : "";
                 String target = argument;
                 if (target.startsWith("~")) {
                     String home = System.getenv("HOME");
@@ -40,6 +68,7 @@ public class Main {
                     System.out.println("cd: " + argument + ": No such file or directory");
                 }
             } else if (command.equals("type")) {
+                String argument = tokens.size() > 1 ? tokens.get(1) : "";
                 if (argument.equals("type") || argument.equals("echo") || argument.equals("exit") || argument.equals("pwd") || argument.equals("cd")) {
                     System.out.println(argument + " is a shell builtin");
                 } else {
@@ -70,7 +99,7 @@ public class Main {
                         if (file.isFile() && file.canExecute()) {
                             found = true;
                             try {
-                                ProcessBuilder pb = new ProcessBuilder(str.split(" "));
+                                ProcessBuilder pb = new ProcessBuilder(tokens);
                                 pb.directory(new java.io.File(System.getProperty("user.dir")));
                                 pb.inheritIO();
                                 Process process = pb.start();
