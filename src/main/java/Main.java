@@ -14,14 +14,18 @@ public class Main {
             java.util.List<String> tokens = new java.util.ArrayList<>();
             StringBuilder currentToken = new StringBuilder();
             boolean inSingleQuotes = false;
+            boolean inDoubleQuotes = false;
             boolean inToken = false;
 
             for (int i = 0; i < str.length(); i++) {
                 char c = str.charAt(i);
-                if (c == '\'') {
+                if (c == '\'' && !inDoubleQuotes) {
                     inSingleQuotes = !inSingleQuotes;
                     inToken = true;
-                } else if (c == ' ' && !inSingleQuotes) {
+                } else if (c == '"' && !inSingleQuotes) {
+                    inDoubleQuotes = !inDoubleQuotes;
+                    inToken = true;
+                } else if (c == ' ' && !inSingleQuotes && !inDoubleQuotes) {
                     if (inToken) {
                         tokens.add(currentToken.toString());
                         currentToken.setLength(0);
