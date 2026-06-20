@@ -7,7 +7,7 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String str = sc.nextLine();
-            if (str == null || str.equals("exit")) {
+            if (str == null) {
                 break;
             }
 
@@ -15,7 +15,9 @@ public class Main {
             String command = result[0];
             String argument = result.length > 1 ? result[1] : "";
 
-            if (command.equals("echo")) {
+            if (command.equals("exit")) {
+                break;
+            } else if (command.equals("echo")) {
                 System.out.println(argument);
             } else if (command.equals("type")) {
                 if (argument.equals("type") || argument.equals("echo") || argument.equals("exit")) {
@@ -26,7 +28,6 @@ public class Main {
                     if (pathEnv != null) {
                         String[] paths = pathEnv.split(":");
                         for (String dir : paths) {
-                            // Using java.io.File directly avoids needing extra imports
                             java.io.File file = new java.io.File(dir, argument);
                             if (file.isFile() && file.canExecute()) {
                                 System.out.println(argument + " is " + file.getAbsolutePath());
@@ -40,8 +41,31 @@ public class Main {
                     }
                 }
             } else {
-                System.out.println(str + ": not found");
+                String pathEnv = System.getenv("PATH");
+                boolean found = false;
+                if (pathEnv != null) {
+                    String[] paths = pathEnv.split(":");
+                    for (String dir : paths) {
+                        java.io.File file = new java.io.File(dir, command);
+                        if (file.isFile() && file.canExecute()) {
+                            found = true;
+                            try {
+                                ProcessBuilder pb = new ProcessBuilder(str.split(" "));
+                                pb.inheritIO();
+                                Process process = pb.start();
+                                process.waitFor();
+                            } catch (Exception e) {
+                                System.out.println("Error executing command: " + e.getMessage());
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (!found) {
+                    System.out.println(command + ": not found");
+                }
             }
-        }
-    }
+       }
+   }
 }
+
