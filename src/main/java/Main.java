@@ -22,9 +22,14 @@ public class Main {
             } else if (command.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("cd")) {
-                java.io.File dir = new java.io.File(argument);
-                if (dir.isDirectory()) {
-                    System.setProperty("user.dir", argument);
+                java.nio.file.Path path = java.nio.file.Paths.get(argument);
+                if (!path.isAbsolute()) {
+                    path = java.nio.file.Paths.get(System.getProperty("user.dir")).resolve(path);
+                }
+                path = path.normalize();
+
+                if (java.nio.file.Files.isDirectory(path)) {
+                    System.setProperty("user.dir", path.toString());
                 } else {
                     System.out.println("cd: " + argument + ": No such file or directory");
                 }
