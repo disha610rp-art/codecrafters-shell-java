@@ -19,7 +19,14 @@ public class Main {
 
             for (int i = 0; i < str.length(); i++) {
                 char c = str.charAt(i);
-                if (c == '\'' && !inDoubleQuotes) {
+
+                if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+                    if (i + 1 < str.length()) {
+                        currentToken.append(str.charAt(i + 1));
+                        i++;
+                        inToken = true;
+                    }
+                } else if (c == '\'' && !inDoubleQuotes) {
                     inSingleQuotes = !inSingleQuotes;
                     inToken = true;
                 } else if (c == '"' && !inSingleQuotes) {
