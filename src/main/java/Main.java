@@ -20,10 +20,28 @@ public class Main {
             for (int i = 0; i < str.length(); i++) {
                 char c = str.charAt(i);
 
-                if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
-                    if (i + 1 < str.length()) {
-                        currentToken.append(str.charAt(i + 1));
-                        i++;
+                if (c == '\\') {
+                    if (inSingleQuotes) {
+                        currentToken.append(c);
+                        inToken = true;
+                    } else if (inDoubleQuotes) {
+                        if (i + 1 < str.length()) {
+                            char nextC = str.charAt(i + 1);
+                            if (nextC == '\\' || nextC == '"' || nextC == '$' || nextC == '`' || nextC == '\n') {
+                                currentToken.append(nextC);
+                                i++;
+                            } else {
+                                currentToken.append(c);
+                            }
+                        } else {
+                            currentToken.append(c);
+                        }
+                        inToken = true;
+                    } else {
+                        if (i + 1 < str.length()) {
+                            currentToken.append(str.charAt(i + 1));
+                            i++;
+                        }
                         inToken = true;
                     }
                 } else if (c == '\'' && !inDoubleQuotes) {
