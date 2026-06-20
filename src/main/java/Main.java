@@ -4,28 +4,42 @@ public class Main {
     public static void main(String[] args) throws Exception {
         // TODO: Uncomment the code below to pass the first stage
         Scanner sc = new Scanner(System.in);
-        int k = 0;
-        while(k==0) {
+        while (true) {
             System.out.print("$ ");
             String str = sc.nextLine();
-            String[] result = str.split(" ",2);
-            if(str==null || (str.equals("exit"))) {
-                k=1;
+            if (str == null || str.equals("exit")) {
                 break;
             }
-            if (result.length>1 && str!=null) {
-                if(result[0].equals("echo")) {
-                    System.out.println(result[1]);
-                    continue;
-                }
-                else if(result[0].equals("type")){
-                    if((result[1].equals("type")) || (result[1].equals("echo")) || (result[1].equals("exit")) ) {
-                        System.out.println(result[1] + " is a shell builtin");
+
+            String[] result = str.split(" ", 2);
+            String command = result[0];
+            String argument = result.length > 1 ? result[1] : "";
+
+            if (command.equals("echo")) {
+                System.out.println(argument);
+            } else if (command.equals("type")) {
+                if (argument.equals("type") || argument.equals("echo") || argument.equals("exit")) {
+                    System.out.println(argument + " is a shell builtin");
+                } else {
+                    String pathEnv = System.getenv("PATH");
+                    boolean found = false;
+                    if (pathEnv != null) {
+                        String[] paths = pathEnv.split(":");
+                        for (String dir : paths) {
+                            // Using java.io.File directly avoids needing extra imports
+                            java.io.File file = new java.io.File(dir, argument);
+                            if (file.isFile() && file.canExecute()) {
+                                System.out.println(argument + " is " + file.getAbsolutePath());
+                                found = true;
+                                break;
+                            }
+                        }
                     }
-                    else System.out.println(result[1]+ ": not found");
+                    if (!found) {
+                        System.out.println(argument + ": not found");
+                    }
                 }
-            }
-            if(!result[0].equals("type")) {
+            } else {
                 System.out.println(str + ": not found");
             }
         }
