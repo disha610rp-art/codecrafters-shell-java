@@ -121,26 +121,39 @@ public class Main {
             } else {
                 String pathEnv = System.getenv("PATH");
                 boolean found = false;
-                if (pathEnv != null) {
+                String executablePath = null;
+
+                // First try to check if the command is a direct path to an executable
+                java.io.File directFile = new java.io.File(command);
+                if (directFile.isFile() && directFile.canExecute()) {
+                    found = true;
+                    executablePath = directFile.getAbsolutePath();
+                } else if (pathEnv != null) {
+                    // Otherwise search the PATH directories
                     String[] paths = pathEnv.split(":");
                     for (String dir : paths) {
                         java.io.File file = new java.io.File(dir, command);
                         if (file.isFile() && file.canExecute()) {
                             found = true;
-                            try {
-                                ProcessBuilder pb = new ProcessBuilder(tokens);
-                                pb.directory(new java.io.File(System.getProperty("user.dir")));
-                                pb.inheritIO();
-                                Process process = pb.start();
-                                process.waitFor();
-                            } catch (Exception e) {
-                                System.out.println("Error executing command: " + e.getMessage());
-                            }
+                            executablePath = file.getAbsolutePath();
                             break;
                         }
                     }
                 }
-                if (!found) {
+
+                if (found && executablePath != null) {
+                    try {
+                        // Pass the fully resolved, absolute path so ProcessBuilder executes the right file
+                        tokens.set(0, executablePath);
+                        ProcessBuilder pb = new ProcessBuilder(tokens);
+                        pb.directory(new java.io.File(System.getProperty("user.dir")));
+                        pb.inheritIO();
+                        Process process = pb.start();
+                        process.waitFor();
+                    } catch (Exception e) {
+                        System.out.println("Error executing command: " + e.getMessage());
+                    }
+                } else {
                     System.out.println(command + ": not found");
                 }
             }
