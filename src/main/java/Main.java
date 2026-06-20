@@ -22,7 +22,13 @@ public class Main {
             } else if (command.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("cd")) {
-                java.nio.file.Path path = java.nio.file.Paths.get(argument);
+                String target = argument;
+                if (target.startsWith("~")) {
+                    String home = System.getenv("HOME");
+                    target = home + target.substring(1);
+                }
+
+                java.nio.file.Path path = java.nio.file.Paths.get(target);
                 if (!path.isAbsolute()) {
                     path = java.nio.file.Paths.get(System.getProperty("user.dir")).resolve(path);
                 }
