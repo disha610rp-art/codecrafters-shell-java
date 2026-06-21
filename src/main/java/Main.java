@@ -54,7 +54,7 @@ public class Main {
             String command = commandTokens.get(0);
 
             // Shell Built-ins
-            List<String> builtins = Arrays.asList("echo", "exit", "type", "pwd", "cd");
+            List<String> builtins = Arrays.asList("echo", "exit", "type", "pwd", "cd", "jobs");
 
             if (builtins.contains(command)) {
                 // Handle redirection for built-ins manually
