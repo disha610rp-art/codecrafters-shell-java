@@ -134,8 +134,11 @@ public class Main {
                             }
                         }
                     } else if (command.equals("jobs")) {
-                        for (Job job : jobs) {
-                            out.printf("[%d]+  %-24s%s%n", job.id(), "Running", job.command());
+                        for (int i = 0; i < jobs.size(); i++) {
+                            Job job = jobs.get(i);
+                            char marker = i == jobs.size() - 1 ? '+'
+                                    : i == jobs.size() - 2 ? '-' : ' ';
+                            out.printf("[%d]%c  %-24s%s%n", job.id(), marker, "Running", job.command());
                         }
                     }
                 } finally {
