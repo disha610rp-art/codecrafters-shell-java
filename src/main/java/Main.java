@@ -60,13 +60,23 @@ public class Main {
         boolean inSingle = false, inDouble = false, literal = false;
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
-            if (c == '\'' && !inDouble) { inSingle = !inSingle; literal = true; }
-            else if (c == '"' && !inSingle) { inDouble = !inDouble; literal = true; }
-            else if (c == ' ' && !inSingle && !inDouble) {
+            if (c == '\'' && !inDouble) {
+                inSingle = !inSingle;
+                literal = true;
+            } else if (c == '"' && !inSingle) {
+                inDouble = !inDouble;
+                literal = true;
+            } else if (c == '\\' && !inSingle) {
+                if (i + 1 < input.length()) {
+                    sb.append(input.charAt(++i));
+                    literal = true;
+                }
+            } else if (c == ' ' && !inSingle && !inDouble) {
                 if (sb.length() > 0) {
                     tokens.add(sb.toString());
                     isLiteral.add(literal);
-                    sb.setLength(0); literal = false;
+                    sb.setLength(0);
+                    literal = false;
                 }
             } else {
                 sb.append(c);
