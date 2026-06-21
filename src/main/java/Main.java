@@ -19,12 +19,21 @@ public class Main {
 
             String stdoutFile = null;
             String stderrFile = null;
+            boolean stdoutAppend = false;
             ArrayList<String> commandTokens = new ArrayList<>();
 
             for (int i = 0; i < tokens.size(); i++) {
                 String token = tokens.get(i);
                 if (!isLiteral.get(i) && (token.equals(">") || token.equals("1>"))) {
-                    if (i + 1 < tokens.size()) stdoutFile = tokens.get(++i);
+                    if (i + 1 < tokens.size()) {
+                        stdoutFile = tokens.get(++i);
+                        stdoutAppend = false;
+                    }
+                } else if (!isLiteral.get(i) && (token.equals(">>") || token.equals("1>>"))) {
+                    if (i + 1 < tokens.size()) {
+                        stdoutFile = tokens.get(++i);
+                        stdoutAppend = true;
+                    }
                 } else if (!isLiteral.get(i) && token.equals("2>")) {
                     if (i + 1 < tokens.size()) stderrFile = tokens.get(++i);
                 } else {
@@ -47,7 +56,7 @@ public class Main {
 
                 try {
                     if (stdoutFile != null) {
-                        out = new PrintStream(new FileOutputStream(stdoutFile));
+                        out = new PrintStream(new FileOutputStream(stdoutFile, stdoutAppend));
                         closeOut = true;
                     }
                     if (stderrFile != null) {
@@ -116,7 +125,11 @@ public class Main {
                     ProcessBuilder pb = new ProcessBuilder(commandTokens);
                     pb.directory(new File(System.getProperty("user.dir")));
 
-                    if (stdoutFile != null) pb.redirectOutput(new File(stdoutFile));
+                    if (stdoutFile != null) {
+                        pb.redirectOutput(stdoutAppend
+                                ? ProcessBuilder.Redirect.appendTo(new File(stdoutFile))
+                                : ProcessBuilder.Redirect.to(new File(stdoutFile)));
+                    }
                     else pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
 
                     if (stderrFile != null) pb.redirectError(new File(stderrFile));
