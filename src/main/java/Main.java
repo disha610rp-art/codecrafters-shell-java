@@ -20,6 +20,7 @@ public class Main {
             String stdoutFile = null;
             String stderrFile = null;
             boolean stdoutAppend = false;
+            boolean stderrAppend = false;
             ArrayList<String> commandTokens = new ArrayList<>();
 
             for (int i = 0; i < tokens.size(); i++) {
@@ -35,7 +36,15 @@ public class Main {
                         stdoutAppend = true;
                     }
                 } else if (!isLiteral.get(i) && token.equals("2>")) {
-                    if (i + 1 < tokens.size()) stderrFile = tokens.get(++i);
+                    if (i + 1 < tokens.size()) {
+                        stderrFile = tokens.get(++i);
+                        stderrAppend = false;
+                    }
+                } else if (!isLiteral.get(i) && token.equals("2>>")) {
+                    if (i + 1 < tokens.size()) {
+                        stderrFile = tokens.get(++i);
+                        stderrAppend = true;
+                    }
                 } else {
                     commandTokens.add(token);
                 }
@@ -60,7 +69,7 @@ public class Main {
                         closeOut = true;
                     }
                     if (stderrFile != null) {
-                        err = new PrintStream(new FileOutputStream(stderrFile));
+                        err = new PrintStream(new FileOutputStream(stderrFile, stderrAppend));
                         closeErr = true;
                     }
 
@@ -132,7 +141,11 @@ public class Main {
                     }
                     else pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
 
-                    if (stderrFile != null) pb.redirectError(new File(stderrFile));
+                    if (stderrFile != null) {
+                        pb.redirectError(stderrAppend
+                                ? ProcessBuilder.Redirect.appendTo(new File(stderrFile))
+                                : ProcessBuilder.Redirect.to(new File(stderrFile)));
+                    }
                     else pb.redirectError(ProcessBuilder.Redirect.INHERIT);
 
                     Process p = pb.start();
