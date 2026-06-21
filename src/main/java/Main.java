@@ -22,6 +22,16 @@ public class Main {
             if (tokens.isEmpty()) continue;
             String originalCommand = input.trim();
 
+            int pipeIndex = findOperator(tokens, isLiteral, "|");
+            if (pipeIndex >= 0) {
+                ArrayList<String> leftCommand = new ArrayList<>(tokens.subList(0, pipeIndex));
+                ArrayList<String> rightCommand = new ArrayList<>(tokens.subList(pipeIndex + 1, tokens.size()));
+                if (!leftCommand.isEmpty() && !rightCommand.isEmpty()) {
+                    executePipeline(leftCommand, rightCommand);
+                }
+                continue;
+            }
+
             String stdoutFile = null;
             String stderrFile = null;
             boolean stdoutAppend = false;
@@ -228,6 +238,39 @@ public class Main {
             max = Math.max(max, job.id());
         }
         return max + 1;
+    }
+
+    private static int findOperator(ArrayList<String> tokens, ArrayList<Boolean> isLiteral, String operator) {
+        for (int i = 0; i < tokens.size(); i++) {
+            if (!isLiteral.get(i) && tokens.get(i).equals(operator)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static void executePipeline(List<String> leftCommand, List<String> rightCommand) throws Exception {
+        ProcessBuilder left = new ProcessBuilder(leftCommand);
+        left.directory(new File(System.getProperty("user.dir")));
+        left.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+        ProcessBuilder right = new ProcessBuilder(rightCommand);
+        right.directory(new File(System.getProperty("user.dir")));
+        right.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        right.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+        List<Process> processes = ProcessBuilder.startPipeline(Arrays.asList(left, right));
+        processes.get(processes.size() - 1).waitFor();
+
+        for (Process process : processes) {
+            if (process.isAlive()) {
+                process.destroy();
+                process.waitFor(100, java.util.concurrent.TimeUnit.MILLISECONDS);
+                if (process.isAlive()) {
+                    process.destroyForcibly();
+                }
+            }
+        }
     }
 
     // Preserved parsing logic for quotes, spaces, and backslashes
