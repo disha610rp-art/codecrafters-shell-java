@@ -84,7 +84,7 @@ public class Main {
                                 dir = new File(System.getProperty("user.dir"), path);
                             }
                             if (dir.exists() && dir.isDirectory()) {
-                                System.setProperty("user.dir", dir.getAbsolutePath());
+                                System.setProperty("user.dir", dir.getCanonicalPath());
                             } else {
                                 // cd error message
                                 err.println("cd: " + path + ": No such file or directory");
