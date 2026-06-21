@@ -138,8 +138,13 @@ public class Main {
                             Job job = jobs.get(i);
                             char marker = i == jobs.size() - 1 ? '+'
                                     : i == jobs.size() - 2 ? '-' : ' ';
-                            out.printf("[%d]%c  %-24s%s%n", job.id(), marker, "Running", job.command());
+                            boolean running = job.process().isAlive();
+                            String status = running ? "Running" : "Done";
+                            String displayedCommand = running ? job.command()
+                                    : job.command().replaceFirst("\\s*&\\s*$", "");
+                            out.printf("[%d]%c  %-24s%s%n", job.id(), marker, status, displayedCommand);
                         }
+                        jobs.removeIf(job -> !job.process().isAlive());
                     }
                 } finally {
                     if (closeOut && out != null) out.close();
