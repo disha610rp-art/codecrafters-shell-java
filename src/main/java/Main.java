@@ -5,6 +5,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         // TODO: Uncomment the code below to pass the first stage
         Scanner sc = new Scanner(System.in);
+        int nextJobId = 1;
         while (true) {
             System.out.print("$ ");
             String input = sc.nextLine();
@@ -51,6 +52,11 @@ public class Main {
             }
 
             if (commandTokens.isEmpty()) continue;
+            boolean background = commandTokens.get(commandTokens.size() - 1).equals("&");
+            if (background) {
+                commandTokens.remove(commandTokens.size() - 1);
+                if (commandTokens.isEmpty()) continue;
+            }
             String command = commandTokens.get(0);
 
             // Shell Built-ins
@@ -149,7 +155,11 @@ public class Main {
                     else pb.redirectError(ProcessBuilder.Redirect.INHERIT);
 
                     Process p = pb.start();
-                    p.waitFor();
+                    if (background) {
+                        System.out.println("[" + nextJobId++ + "] " + p.pid());
+                    } else {
+                        p.waitFor();
+                    }
                 } catch (Exception e) {
                     System.out.println(command + ": command not found");
                 }
