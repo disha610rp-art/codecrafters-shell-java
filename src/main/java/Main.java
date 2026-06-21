@@ -7,7 +7,6 @@ public class Main {
     public static void main(String[] args) throws Exception {
         // TODO: Uncomment the code below to pass the first stage
         Scanner sc = new Scanner(System.in);
-        int nextJobId = 1;
         List<Job> jobs = new ArrayList<>();
         while (true) {
             reapCompletedJobs(jobs, System.out);
@@ -173,7 +172,7 @@ public class Main {
 
                     Process p = pb.start();
                     if (background) {
-                        int jobId = nextJobId++;
+                        int jobId = nextJobId(jobs);
                         jobs.add(new Job(jobId, p, originalCommand));
                         System.out.println("[" + jobId + "] " + p.pid());
                     } else {
@@ -221,6 +220,14 @@ public class Main {
             Thread.currentThread().interrupt();
         }
         return job.process().isAlive();
+    }
+
+    private static int nextJobId(List<Job> jobs) {
+        int max = 0;
+        for (Job job : jobs) {
+            max = Math.max(max, job.id());
+        }
+        return max + 1;
     }
 
     // Preserved parsing logic for quotes, spaces, and backslashes
