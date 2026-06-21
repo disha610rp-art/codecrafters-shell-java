@@ -37,20 +37,38 @@ public class Main {
 
             if (command.equals("exit")) break;
 
-            try {
-                ProcessBuilder pb = new ProcessBuilder(commandTokens);
-                pb.directory(new File(System.getProperty("user.dir")));
+            if (command.equals("cd")) {
+                if (commandTokens.size() > 1) {
+                    String path = commandTokens.get(1);
+                    if (path.equals("~")) {
+                        path = System.getenv("HOME");
+                    }
+                    File dir = new File(path);
+                    if (!dir.isAbsolute()) {
+                        dir = new File(System.getProperty("user.dir"), path);
+                    }
+                    if (dir.exists() && dir.isDirectory()) {
+                        System.setProperty("user.dir", dir.getAbsolutePath());
+                    } else {
+                        System.out.println("cd: " + path + ": No such file or directory");
+                    }
+                }
+            } else {
+                try {
+                    ProcessBuilder pb = new ProcessBuilder(commandTokens);
+                    pb.directory(new File(System.getProperty("user.dir")));
 
-                if (stdoutFile != null) pb.redirectOutput(new File(stdoutFile));
-                else pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    if (stdoutFile != null) pb.redirectOutput(new File(stdoutFile));
+                    else pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
 
-                if (stderrFile != null) pb.redirectError(new File(stderrFile));
-                else pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    if (stderrFile != null) pb.redirectError(new File(stderrFile));
+                    else pb.redirectError(ProcessBuilder.Redirect.INHERIT);
 
-                Process p = pb.start();
-                p.waitFor();
-            } catch (Exception e) {
-                System.out.println(command + ": command not found");
+                    Process p = pb.start();
+                    p.waitFor();
+                } catch (Exception e) {
+                    System.out.println(command + ": command not found");
+                }
             }
         }
     }
