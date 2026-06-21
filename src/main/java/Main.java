@@ -2,6 +2,7 @@ import java.util.*;
 import java.io.*;
 
 public class Main {
+    private static final List<String> BUILTINS = Arrays.asList("echo", "exit", "type", "pwd", "cd", "jobs");
     private record Job(int id, Process process, String command) {}
 
     public static void main(String[] args) throws Exception {
@@ -74,7 +75,7 @@ public class Main {
             String command = commandTokens.get(0);
 
             // Shell Built-ins
-            List<String> builtins = Arrays.asList("echo", "exit", "type", "pwd", "cd", "jobs");
+            List<String> builtins = BUILTINS;
 
             if (builtins.contains(command)) {
                 // Handle redirection for built-ins manually
@@ -250,6 +251,42 @@ public class Main {
     }
 
     private static void executePipeline(List<String> leftCommand, List<String> rightCommand) throws Exception {
+        boolean leftBuiltin = BUILTINS.contains(leftCommand.get(0));
+        boolean rightBuiltin = BUILTINS.contains(rightCommand.get(0));
+
+        if (leftBuiltin && rightBuiltin) {
+            ByteArrayOutputStream ignoredLeftOutput = new ByteArrayOutputStream();
+            runPipelineBuiltin(leftCommand, ignoredLeftOutput);
+            runPipelineBuiltin(rightCommand, System.out);
+            return;
+        }
+
+        if (leftBuiltin) {
+            ProcessBuilder right = new ProcessBuilder(rightCommand);
+            right.directory(new File(System.getProperty("user.dir")));
+            right.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            right.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            Process process = right.start();
+            try (OutputStream input = process.getOutputStream()) {
+                runPipelineBuiltin(leftCommand, input);
+            }
+            process.waitFor();
+            return;
+        }
+
+        if (rightBuiltin) {
+            ProcessBuilder left = new ProcessBuilder(leftCommand);
+            left.directory(new File(System.getProperty("user.dir")));
+            left.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+            left.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            Process process = left.start();
+            runPipelineBuiltin(rightCommand, System.out);
+            process.waitFor();
+            return;
+        }
+
         ProcessBuilder left = new ProcessBuilder(leftCommand);
         left.directory(new File(System.getProperty("user.dir")));
         left.redirectError(ProcessBuilder.Redirect.INHERIT);
@@ -271,6 +308,36 @@ public class Main {
                 }
             }
         }
+    }
+
+    private static void runPipelineBuiltin(List<String> commandTokens, OutputStream output) {
+        PrintStream out = new PrintStream(output, true);
+        String command = commandTokens.get(0);
+
+        if (command.equals("echo")) {
+            for (int i = 1; i < commandTokens.size(); i++) {
+                out.print(commandTokens.get(i));
+                if (i < commandTokens.size() - 1) out.print(" ");
+            }
+            out.println();
+        } else if (command.equals("pwd")) {
+            out.println(System.getProperty("user.dir"));
+        } else if (command.equals("type")) {
+            if (commandTokens.size() > 1) {
+                String target = commandTokens.get(1);
+                if (BUILTINS.contains(target)) {
+                    out.println(target + " is a shell builtin");
+                } else {
+                    String path = getPath(target);
+                    if (path != null) {
+                        out.println(target + " is " + path);
+                    } else {
+                        out.println(target + ": not found");
+                    }
+                }
+            }
+        }
+        out.flush();
     }
 
     // Preserved parsing logic for quotes, spaces, and backslashes
