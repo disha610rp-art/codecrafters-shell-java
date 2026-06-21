@@ -23,13 +23,9 @@ public class Main {
             if (tokens.isEmpty()) continue;
             String originalCommand = input.trim();
 
-            int pipeIndex = findOperator(tokens, isLiteral, "|");
-            if (pipeIndex >= 0) {
-                ArrayList<String> leftCommand = new ArrayList<>(tokens.subList(0, pipeIndex));
-                ArrayList<String> rightCommand = new ArrayList<>(tokens.subList(pipeIndex + 1, tokens.size()));
-                if (!leftCommand.isEmpty() && !rightCommand.isEmpty()) {
-                    executePipeline(leftCommand, rightCommand);
-                }
+            List<List<String>> pipelineCommands = splitPipeline(tokens, isLiteral);
+            if (pipelineCommands.size() > 1) {
+                executePipeline(pipelineCommands);
                 continue;
             }
 
@@ -308,6 +304,60 @@ public class Main {
                 }
             }
         }
+    }
+
+    private static void executePipeline(List<List<String>> commands) throws Exception {
+        if (commands.size() == 2) {
+            executePipeline(commands.get(0), commands.get(1));
+            return;
+        }
+
+        ArrayList<ProcessBuilder> builders = new ArrayList<>();
+        for (int i = 0; i < commands.size(); i++) {
+            List<String> command = commands.get(i);
+            ProcessBuilder builder = new ProcessBuilder(command);
+            builder.directory(new File(System.getProperty("user.dir")));
+            builder.redirectError(ProcessBuilder.Redirect.INHERIT);
+            if (i == commands.size() - 1) {
+                builder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            }
+            builders.add(builder);
+        }
+
+        List<Process> processes = ProcessBuilder.startPipeline(builders);
+        processes.get(processes.size() - 1).waitFor();
+
+        for (Process process : processes) {
+            if (process.isAlive()) {
+                process.destroy();
+                process.waitFor(100, java.util.concurrent.TimeUnit.MILLISECONDS);
+                if (process.isAlive()) {
+                    process.destroyForcibly();
+                }
+            }
+        }
+    }
+
+    private static List<List<String>> splitPipeline(ArrayList<String> tokens, ArrayList<Boolean> isLiteral) {
+        ArrayList<List<String>> commands = new ArrayList<>();
+        ArrayList<String> current = new ArrayList<>();
+
+        for (int i = 0; i < tokens.size(); i++) {
+            if (!isLiteral.get(i) && tokens.get(i).equals("|")) {
+                commands.add(current);
+                current = new ArrayList<>();
+            } else {
+                current.add(tokens.get(i));
+            }
+        }
+        commands.add(current);
+
+        for (List<String> command : commands) {
+            if (command.isEmpty()) {
+                return Collections.singletonList(tokens);
+            }
+        }
+        return commands;
     }
 
     private static void runPipelineBuiltin(List<String> commandTokens, OutputStream output) {
