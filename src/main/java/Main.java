@@ -2,10 +2,13 @@ import java.util.*;
 import java.io.*;
 
 public class Main {
+    private record Job(int id, Process process, String command) {}
+
     public static void main(String[] args) throws Exception {
         // TODO: Uncomment the code below to pass the first stage
         Scanner sc = new Scanner(System.in);
         int nextJobId = 1;
+        List<Job> jobs = new ArrayList<>();
         while (true) {
             System.out.print("$ ");
             String input = sc.nextLine();
@@ -17,6 +20,7 @@ public class Main {
             parseToArrayLists(input, tokens, isLiteral);
 
             if (tokens.isEmpty()) continue;
+            String originalCommand = input.trim();
 
             String stdoutFile = null;
             String stderrFile = null;
@@ -129,6 +133,10 @@ public class Main {
                                 }
                             }
                         }
+                    } else if (command.equals("jobs")) {
+                        for (Job job : jobs) {
+                            out.printf("[%d]+  %-24s%s%n", job.id(), "Running", job.command());
+                        }
                     }
                 } finally {
                     if (closeOut && out != null) out.close();
@@ -156,7 +164,9 @@ public class Main {
 
                     Process p = pb.start();
                     if (background) {
-                        System.out.println("[" + nextJobId++ + "] " + p.pid());
+                        int jobId = nextJobId++;
+                        jobs.add(new Job(jobId, p, originalCommand));
+                        System.out.println("[" + jobId + "] " + p.pid());
                     } else {
                         p.waitFor();
                     }
