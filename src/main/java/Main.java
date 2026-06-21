@@ -10,6 +10,7 @@ public class Main {
         int nextJobId = 1;
         List<Job> jobs = new ArrayList<>();
         while (true) {
+            reapCompletedJobs(jobs, System.out);
             System.out.print("$ ");
             String input = sc.nextLine();
             if (input == null) break;
@@ -138,7 +139,7 @@ public class Main {
                             Job job = jobs.get(i);
                             char marker = i == jobs.size() - 1 ? '+'
                                     : i == jobs.size() - 2 ? '-' : ' ';
-                            boolean running = job.process().isAlive();
+                            boolean running = isJobRunning(job);
                             String status = running ? "Running" : "Done";
                             String displayedCommand = running ? job.command()
                                     : job.command().replaceFirst("\\s*&\\s*$", "");
@@ -198,6 +199,28 @@ public class Main {
             }
         }
         return null;
+    }
+
+    private static void reapCompletedJobs(List<Job> jobs, PrintStream out) {
+        for (int i = 0; i < jobs.size(); i++) {
+            Job job = jobs.get(i);
+            if (isJobRunning(job)) continue;
+
+            char marker = i == jobs.size() - 1 ? '+'
+                    : i == jobs.size() - 2 ? '-' : ' ';
+            String displayedCommand = job.command().replaceFirst("\\s*&\\s*$", "");
+            out.printf("[%d]%c  %-24s%s%n", job.id(), marker, "Done", displayedCommand);
+        }
+        jobs.removeIf(job -> !job.process().isAlive());
+    }
+
+    private static boolean isJobRunning(Job job) {
+        try {
+            job.process().waitFor(10, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return job.process().isAlive();
     }
 
     // Preserved parsing logic for quotes, spaces, and backslashes
