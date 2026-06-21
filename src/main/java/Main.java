@@ -35,25 +35,83 @@ public class Main {
             if (commandTokens.isEmpty()) continue;
             String command = commandTokens.get(0);
 
-            if (command.equals("exit")) break;
+            // Shell Built-ins
+            List<String> builtins = Arrays.asList("echo", "exit", "type", "pwd", "cd");
 
-            if (command.equals("cd")) {
-                if (commandTokens.size() > 1) {
-                    String path = commandTokens.get(1);
-                    if (path.equals("~")) {
-                        path = System.getenv("HOME");
+            if (builtins.contains(command)) {
+                // Handle redirection for built-ins manually
+                PrintStream out = System.out;
+                PrintStream err = System.err;
+                boolean closeOut = false;
+                boolean closeErr = false;
+
+                try {
+                    if (stdoutFile != null) {
+                        out = new PrintStream(new FileOutputStream(stdoutFile));
+                        closeOut = true;
                     }
-                    File dir = new File(path);
-                    if (!dir.isAbsolute()) {
-                        dir = new File(System.getProperty("user.dir"), path);
+                    if (stderrFile != null) {
+                        err = new PrintStream(new FileOutputStream(stderrFile));
+                        closeErr = true;
                     }
-                    if (dir.exists() && dir.isDirectory()) {
-                        System.setProperty("user.dir", dir.getAbsolutePath());
-                    } else {
-                        System.out.println("cd: " + path + ": No such file or directory");
+
+                    if (command.equals("exit")) {
+                        int status = 0;
+                        if (commandTokens.size() > 1) {
+                            try { status = Integer.parseInt(commandTokens.get(1)); }
+                            catch (NumberFormatException e) {}
+                        }
+                        System.exit(status);
+
+                    } else if (command.equals("echo")) {
+                        for (int i = 1; i < commandTokens.size(); i++) {
+                            out.print(commandTokens.get(i));
+                            if (i < commandTokens.size() - 1) out.print(" ");
+                        }
+                        out.println();
+
+                    } else if (command.equals("pwd")) {
+                        out.println(System.getProperty("user.dir"));
+
+                    } else if (command.equals("cd")) {
+                        if (commandTokens.size() > 1) {
+                            String path = commandTokens.get(1);
+                            if (path.equals("~")) {
+                                path = System.getenv("HOME");
+                            }
+                            File dir = new File(path);
+                            if (!dir.isAbsolute()) {
+                                dir = new File(System.getProperty("user.dir"), path);
+                            }
+                            if (dir.exists() && dir.isDirectory()) {
+                                System.setProperty("user.dir", dir.getAbsolutePath());
+                            } else {
+                                // cd error message
+                                err.println("cd: " + path + ": No such file or directory");
+                            }
+                        }
+
+                    } else if (command.equals("type")) {
+                        if (commandTokens.size() > 1) {
+                            String target = commandTokens.get(1);
+                            if (builtins.contains(target)) {
+                                out.println(target + " is a shell builtin");
+                            } else {
+                                String path = getPath(target);
+                                if (path != null) {
+                                    out.println(target + " is " + path);
+                                } else {
+                                    out.println(target + ": not found");
+                                }
+                            }
+                        }
                     }
+                } finally {
+                    if (closeOut && out != null) out.close();
+                    if (closeErr && err != null) err.close();
                 }
             } else {
+                // External Commands
                 try {
                     ProcessBuilder pb = new ProcessBuilder(commandTokens);
                     pb.directory(new File(System.getProperty("user.dir")));
@@ -73,6 +131,22 @@ public class Main {
         }
     }
 
+    // Helper to find external executables in the system PATH
+    private static String getPath(String command) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv != null) {
+            String[] paths = pathEnv.split(File.pathSeparator);
+            for (String p : paths) {
+                File file = new File(p, command);
+                if (file.exists() && file.isFile() && file.canExecute()) {
+                    return file.getAbsolutePath();
+                }
+            }
+        }
+        return null;
+    }
+
+    // Preserved parsing logic for quotes, spaces, and backslashes
     private static void parseToArrayLists(String input, ArrayList<String> tokens, ArrayList<Boolean> isLiteral) {
         StringBuilder sb = new StringBuilder();
         boolean inSingle = false, inDouble = false, literal = false;
